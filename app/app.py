@@ -14,4 +14,4 @@ def index():
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}, 500
+    return {"status": "fail"}, 500
