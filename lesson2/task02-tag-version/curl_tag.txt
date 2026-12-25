@@ -1,0 +1,3 @@
+$ curl -s localhost:8080
+{"service":"demo-app","version":"v0.1.0"}
+
