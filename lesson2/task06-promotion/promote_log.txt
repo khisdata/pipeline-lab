@@ -1,0 +1,5 @@
+$ jf rt docker-promote pipeline-lab docker-staging-local docker-release-local --source-tag=0.1.0 --copy
+Promoted image pipeline-lab to: docker-release-local repository.
+
+$ jf rt s "docker-release-local/"
+Found 14 artifacts.
