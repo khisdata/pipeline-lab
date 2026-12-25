@@ -1,0 +1,57 @@
+# До выпуска новой версии
+
+$ curl -sS localhost:8080
+{"service":"demo-app","version":"v0.1.0"}
+
+$ docker ps --filter name=demo-app --format '{{.Names}} {{.Image}}'
+demo-app localhost:8081/docker-release-local/pipeline-lab:0.1.0
+
+# Выпуск v0.2.0
+
+$ git tag v0.2.0 && git push origin v0.2.0
+To github.com:khisdata/pipeline-lab.git
+ * [new tag]         v0.2.0 -> v0.2.0
+
+CI run: https://github.com/khisdata/pipeline-lab/actions/runs/51847268918
+status: success (2026-12-25T21:00:16Z -> 2026-12-25T21:01:42Z, 86 s)
+
+$ docker pull localhost:8081/docker/khisdata/pipeline-lab:0.2.0
+Status: Downloaded newer image for localhost:8081/docker/khisdata/pipeline-lab:0.2.0
+
+$ docker tag localhost:8081/docker/khisdata/pipeline-lab:0.2.0 localhost:8081/docker-staging-local/pipeline-lab:0.2.0
+$ docker push localhost:8081/docker-staging-local/pipeline-lab:0.2.0
+0.2.0: digest: sha256:31be1eda44a3bdf3851ea2fa6bcf07f7e6a6ab51b678afc1126c8834540acdc3 size: 856
+
+$ jf rt docker-promote pipeline-lab docker-staging-local docker-release-local --source-tag=0.2.0 --copy
+[Info] Promoted image pipeline-lab to: docker-release-local repository.
+
+# Деплой новой версии
+
+docker-compose.deploy.yml: pipeline-lab:0.2.0
+
+$ docker compose -f docker-compose.deploy.yml up -d
+ Container demo-app  Recreate
+ Container demo-app  Recreated
+ Container demo-app  Starting
+ Container demo-app  Started
+elapsed_sec=10.416
+
+$ curl -sS localhost:8080
+{"feature":"new-version","service":"demo-app","version":"v0.2.0"}
+
+# Откат на 0.1.0
+
+docker-compose.deploy.yml: pipeline-lab:0.1.0
+
+$ docker compose -f docker-compose.deploy.yml up -d
+ Container demo-app  Recreate
+ Container demo-app  Recreated
+ Container demo-app  Starting
+ Container demo-app  Started
+elapsed_sec=10.372
+
+$ curl -sS localhost:8080
+{"service":"demo-app","version":"v0.1.0"}
+
+$ docker ps --filter name=demo-app --format '{{.Names}} {{.Image}}'
+demo-app localhost:8081/docker-release-local/pipeline-lab:0.1.0
