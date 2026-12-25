@@ -81,10 +81,10 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull image
-        run: docker pull ghcr.io/khisdata/pipeline-lab:sha-${{ github.sha }}
+        run: docker pull ghcr.io/khisdata/pipeline-lab:sha-${GITHUB_SHA::7}
 
       - name: Run container
-        run: docker run -d --name smoke-app -p 8000:8000 ghcr.io/khisdata/pipeline-lab:sha-${{ github.sha }}
+        run: docker run -d --name smoke-app -p 8000:8000 ghcr.io/khisdata/pipeline-lab:sha-${GITHUB_SHA::7}
 
       - name: Wait for health
         run: |
