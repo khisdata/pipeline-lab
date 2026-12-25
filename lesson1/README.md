@@ -1,5 +1,9 @@
 # Занятие 1 — сквозной пайплайн: отчёт
 
+## Кратко
+
+Собрана цепочка `git push → GitHub Actions (lint → test → build → Trivy → push в GHCR) → Artifactory (кэш GHCR) → docker compose → curl`. В отчёте — шаги 0–7 с пояснениями и артефактами: скриншоты репозитория, Actions, падения/починки Trivy, пакета GHCR и вывод `curl`/`docker compose ps`.
+
 ## Что делали
 
 Собрали сквозную цепочку от коммита до работающего контейнера:
