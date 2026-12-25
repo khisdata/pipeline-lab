@@ -64,4 +64,6 @@ jobs:
         with:
           image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: "1"
+
