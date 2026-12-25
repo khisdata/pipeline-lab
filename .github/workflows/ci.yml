@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -21,9 +22,7 @@ jobs:
           cache-dependency-path: app/requirements-dev.txt
 
       - run: pip install -r app/requirements-dev.txt
-
       - run: ruff check app
-
       - run: pytest app/tests -v
 
   docker:
@@ -31,6 +30,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/khisdata/pipeline-lab
+          tags: |
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
 
       - uses: docker/setup-buildx-action@v3
 
@@ -46,16 +55,15 @@ jobs:
         with:
           context: app
           push: true
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: |
-            ghcr.io/khisdata/pipeline-lab:${{ github.sha }}
-            ghcr.io/khisdata/pipeline-lab:latest
+          build-args: APP_VERSION=${{ github.ref_name }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/khisdata/pipeline-lab:${{ github.sha }}
+          image-ref: ghcr.io/khisdata/pipeline-lab:${{ github.ref_name }}
           severity: CRITICAL
           exit-code: "1"
