@@ -1,0 +1,9 @@
+$ curl -s localhost:8080/health
+{"status":"ok"}
+
+$ curl -s localhost:8080
+{"service":"demo-app","version":"7a54a0260b67c6197987a84167b0eb241bd26239"}
+
+$ docker compose -f docker-compose.deploy.yml ps
+NAME       IMAGE                                                COMMAND                  SERVICE   CREATED         STATUS         PORTS
+demo-app   localhost:8081/docker/khisdata/pipeline-lab:latest   "python -m flask --a…"   app       2 minutes ago   Up 2 minutes   0.0.0.0:8080->8000/tcp, [::]:8080->8000/tcp

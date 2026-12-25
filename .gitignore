@@ -5,7 +5,5 @@ __pycache__/
 .ruff_cache/
 .env
 jenkins-demo/
-lesson1/
-lesson2/
 jcr-keys/
 slides.html
