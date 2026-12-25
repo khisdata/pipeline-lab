@@ -1,0 +1,105 @@
+# Проверка main
+
+run 51850327672 | push main | 256dcf7 | success | https://github.com/khisdata/pipeline-lab/actions/runs/51850327672
+
+# Итог исходной ветки на main зелёный:
+# lint-test -> docker (build, push, Trivy) -> smoke
+
+# Релиз v1.0.0
+
+$ git tag v1.0.0 && git push origin v1.0.0
+To github.com:khisdata/pipeline-lab.git
+ * [new tag]         v1.0.0 -> v1.0.0
+
+run 51850575401 | push v1.0.0 | 256dcf7 | success | https://github.com/khisdata/pipeline-lab/actions/runs/51850575401
+
+GHCR:
+- 1.0.0: exists
+- sha-256dcf7: exists
+
+$ docker pull localhost:8081/docker/khisdata/pipeline-lab:1.0.0
+Status: Downloaded newer image for localhost:8081/docker/khisdata/pipeline-lab:1.0.0
+
+$ docker tag localhost:8081/docker/khisdata/pipeline-lab:1.0.0 localhost:8081/docker-staging-local/pipeline-lab:1.0.0
+$ docker push localhost:8081/docker-staging-local/pipeline-lab:1.0.0
+1.0.0: digest: sha256:5598a57fbcbdaca97de5033598ac02b71c516819ab3ae0e39560f81e79fc334b size: 856
+
+$ jf rt docker-promote pipeline-lab docker-staging-local docker-release-local --source-tag=1.0.0 --copy
+[Info] Promoted image pipeline-lab to: docker-release-local repository.
+
+$ jf rt s "docker-release-local/pipeline-lab/1.0.0/"
+Found 1 artifact: docker-release-local/pipeline-lab/1.0.0/list.manifest.json
+
+# Деплой 1.0.0 из release
+
+docker-compose.deploy.yml: localhost:8081/docker-release-local/pipeline-lab:1.0.0
+
+$ docker compose -f docker-compose.deploy.yml up -d
+ Container demo-app  Recreate
+ Container demo-app  Recreated
+ Container demo-app  Starting
+ Container demo-app  Started
+
+$ curl -sS localhost:8080/health
+{"status":"ok"}
+
+$ curl -sS localhost:8080
+{"feature":"new-version","service":"demo-app","version":"v1.0.0"}
+
+$ docker compose -f docker-compose.deploy.yml ps
+demo-app  localhost:8081/docker-release-local/pipeline-lab:1.0.0  Up
+
+# Живая демонстрация: версия 1.0.1 без ручной сборки
+
+$ git tag v1.0.1 && git push origin v1.0.1
+To github.com:khisdata/pipeline-lab.git
+ * [new tag]         v1.0.1 -> v1.0.1
+
+run 51850934403 | push v1.0.1 | 256dcf7 | success | https://github.com/khisdata/pipeline-lab/actions/runs/51850934403
+
+$ docker pull localhost:8081/docker/khisdata/pipeline-lab:1.0.1
+Status: Downloaded newer image for localhost:8081/docker/khisdata/pipeline-lab:1.0.1
+
+$ docker tag localhost:8081/docker/khisdata/pipeline-lab:1.0.1 localhost:8081/docker-staging-local/pipeline-lab:1.0.1
+$ docker push localhost:8081/docker-staging-local/pipeline-lab:1.0.1
+1.0.1: digest: sha256:c6c90c67c9606dacd43b07d1d07bfccc195016bcb0a3f53a5201b35b8845e17c size: 856
+
+$ jf rt docker-promote pipeline-lab docker-staging-local docker-release-local --source-tag=1.0.1 --copy
+[Info] Promoted image pipeline-lab to: docker-release-local repository.
+
+docker-compose.deploy.yml: localhost:8081/docker-release-local/pipeline-lab:1.0.1
+
+$ docker compose -f docker-compose.deploy.yml up -d
+ Container demo-app  Recreate
+ Container demo-app  Recreated
+ Container demo-app  Starting
+ Container demo-app  Started
+
+$ curl -sS localhost:8080/health
+{"status":"ok"}
+
+$ curl -sS localhost:8080
+{"feature":"new-version","service":"demo-app","version":"v1.0.1"}
+
+$ docker compose -f docker-compose.deploy.yml ps
+demo-app  localhost:8081/docker-release-local/pipeline-lab:1.0.1  Up
+
+# Откат к 1.0.0 (меньше минуты)
+
+docker-compose.deploy.yml: localhost:8081/docker-release-local/pipeline-lab:1.0.0
+
+$ docker compose -f docker-compose.deploy.yml up -d
+ Container demo-app  Recreate
+ Container demo-app  Recreated
+ Container demo-app  Starting
+ Container demo-app  Started
+elapsed_sec=10.374
+
+$ curl -sS localhost:8080/health
+{"status":"ok"}
+
+$ curl -sS localhost:8080
+{"feature":"new-version","service":"demo-app","version":"v1.0.0"}
+
+$ docker compose -f docker-compose.deploy.yml ps
+demo-app  localhost:8081/docker-release-local/pipeline-lab:1.0.0  Up
